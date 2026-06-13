@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<title>동호수 행운 계산기</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f2f2f7; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 24px 16px 40px; }
+
+  h1 { font-size: 20px; font-weight: 600; color: #1c1c1e; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: #8e8e93; margin-bottom: 20px; }
+
+  .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 360px; margin-bottom: 14px; }
+  .input-card { background: #fff; border: 2px solid #e5e5ea; border-radius: 16px; padding: 14px 12px 12px; cursor: pointer; transition: border-color 0.15s; }
+  .input-card.active { border-color: #007AFF; }
+  .input-card label { display: block; font-size: 12px; font-weight: 500; color: #8e8e93; margin-bottom: 6px; pointer-events: none; }
+  .input-card .val { font-size: 30px; font-weight: 600; color: #1c1c1e; text-align: center; min-height: 38px; line-height: 1; pointer-events: none; }
+  .input-card .val.placeholder { color: #c7c7cc; font-size: 24px; }
+  .cursor { display: inline-block; width: 2.5px; height: 30px; background: #007AFF; vertical-align: middle; margin-left: 2px; animation: blink 1s step-end infinite; border-radius: 2px; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-width: 360px; margin-bottom: 16px; }
+  .key { background: #fff; border: none; border-radius: 14px; height: 62px; font-size: 24px; font-weight: 400; color: #1c1c1e; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,0.12); transition: transform 0.08s, background 0.08s; }
+  .key:active { background: #e5e5ea; transform: scale(0.95); }
+  .key.del { font-size: 20px; color: #8e8e93; }
+  .key.zero { grid-column: span 2; }
+
+  .result-card { background: #fff; border-radius: 20px; padding: 20px; width: 100%; max-width: 360px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .result-row { display: flex; align-items: center; justify-content: space-between; }
+  .result-label { font-size: 14px; color: #8e8e93; }
+  .mod-num { font-size: 52px; font-weight: 700; color: #1c1c1e; line-height: 1; }
+  .divider { border: none; border-top: 0.5px solid #e5e5ea; margin: 14px 0; }
+  .badge { font-size: 14px; font-weight: 600; padding: 6px 14px; border-radius: 20px; }
+  .badge.lucky { background: #d1f5d3; color: #1a7f2e; }
+  .badge.unlucky { background: #fde8e8; color: #c0392b; }
+  .badge.empty { color: #c7c7cc; font-weight: 400; }
+  .calc-detail { font-size: 12px; color: #aeaeb2; text-align: center; line-height: 1.7; margin-top: 12px; min-height: 36px; }
+
+  .reset-btn { margin-top: 16px; background: none; border: 1.5px solid #e5e5ea; border-radius: 12px; padding: 10px 28px; font-size: 14px; color: #8e8e93; cursor: pointer; }
+  .reset-btn:active { background: #f2f2f7; }
+</style>
+</head>
+<body>
+
+<h1>동호수 행운 계산기</h1>
+<p class="subtitle">숫자 합계 ÷ 9의 나머지가 1·6·8이면 행운</p>
+
+<div class="input-row">
+  <div class="input-card active" id="card-dong" onclick="setFocus('dong')">
+    <label>동 번호</label>
+    <div class="val placeholder" id="disp-dong"><span class="cursor"></span></div>
+  </div>
+  <div class="input-card" id="card-ho" onclick="setFocus('ho')">
+    <label>호 번호</label>
+    <div class="val placeholder" id="disp-ho">—</div>
+  </div>
+</div>
+
+<div class="numpad">
+  <button class="key" onclick="press('1')">1</button>
+  <button class="key" onclick="press('2')">2</button>
+  <button class="key" onclick="press('3')">3</button>
+  <button class="key" onclick="press('4')">4</button>
+  <button class="key" onclick="press('5')">5</button>
+  <button class="key" onclick="press('6')">6</button>
+  <button class="key" onclick="press('7')">7</button>
+  <button class="key" onclick="press('8')">8</button>
+  <button class="key" onclick="press('9')">9</button>
+  <button class="key zero" onclick="press('0')">0</button>
+  <button class="key del" onclick="del()">⌫</button>
+</div>
+
+<div class="result-card">
+  <div class="result-row">
+    <span class="result-label">MOD 9 결과</span>
+    <span class="mod-num" id="mod-val">—</span>
+  </div>
+  <hr class="divider">
+  <div class="result-row">
+    <span class="result-label">행운 여부</span>
+    <span class="badge empty" id="badge">입력 대기</span>
+  </div>
+  <p class="calc-detail" id="detail">동수와 호수를 모두 입력하세요</p>
+</div>
+
+<button class="reset-btn" onclick="reset()">초기화</button>
+
+<script>
+  let currentFocus = 'dong';
+  const vals = { dong: '', ho: '' };
+
+  function setFocus(which) {
+    currentFocus = which;
+    document.getElementById('card-dong').classList.toggle('active', which === 'dong');
+    document.getElementById('card-ho').classList.toggle('active', which === 'ho');
+    renderDisplays();
+  }
+
+  function renderDisplays() {
+    ['dong', 'ho'].forEach(function(f) {
+      const el = document.getElementById('disp-' + f);
+      const v = vals[f];
+      if (f === currentFocus) {
+        el.className = v ? 'val' : 'val placeholder';
+        el.innerHTML = (v || '') + '<span class="cursor"></span>';
+      } else {
+        el.className = v ? 'val' : 'val placeholder';
+        el.textContent = v || '—';
+      }
+    });
+  }
+
+  function press(v) {
+    if (vals[currentFocus].length >= 4) return;
+    vals[currentFocus] += v;
+    renderDisplays();
+    calc();
+  }
+
+  function del() {
+    vals[currentFocus] = vals[currentFocus].slice(0, -1);
+    renderDisplays();
+    calc();
+  }
+
+  function reset() {
+    vals.dong = ''; vals.ho = '';
+    setFocus('dong');
+    calc();
+  }
+
+  function digitSum(s) {
+    return s.split('').reduce(function(a, d) { return a + parseInt(d); }, 0);
+  }
+
+  function calc() {
+    const d = vals.dong, h = vals.ho;
+    const modEl = document.getElementById('mod-val');
+    const badge = document.getElementById('badge');
+    const detail = document.getElementById('detail');
+
+    if (!d && !h) {
+      modEl.textContent = '—';
+      badge.className = 'badge empty'; badge.textContent = '입력 대기';
+      detail.textContent = '동수와 호수를 모두 입력하세요';
+      return;
+    }
+    if (!d || !h) {
+      modEl.textContent = '—';
+      badge.className = 'badge empty'; badge.textContent = '두 값 모두 입력';
+      detail.textContent = !d ? '동 번호를 입력하세요' : '호 번호를 입력하세요';
+      return;
+    }
+
+    const ds = digitSum(d), hs = digitSum(h);
+    const total = ds + hs;
+    const mod = total % 9;
+
+    modEl.textContent = mod;
+    const lucky = [1, 6, 8].includes(mod);
+    badge.className = 'badge ' + (lucky ? 'lucky' : 'unlucky');
+    badge.textContent = lucky ? '✓ 행운  (1 · 6 · 8)' : '✗ 해당 없음';
+
+    const dStr = d.split('').join('+');
+    const hStr = h.split('').join('+');
+    detail.textContent = d + '동(' + dStr + '=' + ds + ') + ' + h + '호(' + hStr + '=' + hs + ') = ' + total + ' → 나머지 ' + mod;
+  }
+
+  renderDisplays();
+</script>
+</body>
+</html>

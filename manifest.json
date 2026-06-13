@@ -1,0 +1,22 @@
+{
+  "name": "동호수 행운 계산기",
+  "short_name": "동호수",
+  "description": "동호수 숫자 합산 MOD 9 행운 계산기",
+  "start_url": "./동호수_계산기.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f2f2f7",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
